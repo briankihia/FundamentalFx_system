@@ -1,10 +1,10 @@
 import React from "react";
 import { AlertTriangle } from "lucide-react";
-import { C, mono, sans, CALENDAR } from "../constants/forexData";
+import { C, mono, sans } from "../constants/forexData";
 import { PageHeader, ImpactBadge, CurrencyBadge } from "./Common";
 
 export function CalendarCard({ row }) {
-  const isHigh = row.impact === "high";
+  const isHigh = row.impact === "high" || row.impact === "High";
   return (
     <div
       className="p-3.5 flex flex-col gap-2"
@@ -40,7 +40,7 @@ export function CalendarCard({ row }) {
   );
 }
 
-export default function EconomicCalendar() {
+export default function EconomicCalendar({ calendar = [] }) {
   return (
     <div className="flex flex-col">
       <PageHeader
@@ -49,7 +49,7 @@ export default function EconomicCalendar() {
         subtitle="Scheduled macro data releases and central bank events, each paired with an automated impact prediction generated from historical reaction patterns."
         right={
           <span style={{ ...mono, color: C.mutedDim, fontSize: 10 }}>
-            {CALENDAR.filter((c) => c.impact === "high").length} HIGH-IMPACT TODAY
+            {calendar.filter((c) => c.impact === "high" || c.impact === "High").length} HIGH-IMPACT TODAY
           </span>
         }
       />
@@ -71,8 +71,8 @@ export default function EconomicCalendar() {
             </tr>
           </thead>
           <tbody>
-            {CALENDAR.map((row, idx) => {
-              const isHigh = row.impact === "high";
+            {calendar.map((row, idx) => {
+              const isHigh = row.impact === "high" || row.impact === "High";
               return (
                 <tr
                   key={idx}
@@ -113,7 +113,7 @@ export default function EconomicCalendar() {
 
       {/* Mobile cards */}
       <div className="md:hidden flex flex-col gap-2.5 p-4">
-        {CALENDAR.map((row, idx) => (
+        {calendar.map((row, idx) => (
           <CalendarCard key={idx} row={row} />
         ))}
       </div>

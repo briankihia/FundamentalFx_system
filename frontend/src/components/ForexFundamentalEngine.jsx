@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { C, sans } from "../constants/forexData";
+import React, { useState, useEffect } from "react";
+import { C, sans, WATCHLIST, CALENDAR, NEWS, CENTRAL_BANKS } from "../constants/forexData";
 import GlobalHeader from "./GlobalHeader";
 import Sidebar from "./Sidebar";
 import MobileTabBar from "./MobileTabBar";
@@ -12,6 +12,61 @@ import CentralBankChat from "./CentralBankChat";
 export default function ForexFundamentalEngine() {
   const [activeTab, setActiveTab] = useState("overview");
   const [filter, setFilter] = useState("ALL");
+
+  // Dynamic state with mock fallbacks
+  const [watchlist, setWatchlist] = useState(WATCHLIST);
+  const [calendar, setCalendar] = useState(CALENDAR);
+  const [news, setNews] = useState(NEWS);
+  const [cbBiases, setCbBiases] = useState(CENTRAL_BANKS);
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  const fetchAllData = async () => {
+    try {
+      const [watchlistRes, calendarRes, newsRes, cbRes] = await Promise.all([
+        fetch("http://localhost:8000/api/watchlist"),
+        fetch("http://localhost:8000/api/calendar"),
+        fetch("http://localhost:8000/api/news"),
+        fetch("http://localhost:8000/api/central-banks"),
+      ]);
+
+      if (watchlistRes.ok) {
+        const data = await watchlistRes.json();
+        if (data.length > 0) setWatchlist(data);
+      }
+      if (calendarRes.ok) {
+        const data = await calendarRes.json();
+        if (data.length > 0) setCalendar(data);
+      }
+      if (newsRes.ok) {
+        const data = await newsRes.json();
+        if (data.length > 0) setNews(data);
+      }
+      if (cbRes.ok) {
+        const data = await cbRes.json();
+        if (data.length > 0) setCbBiases(data);
+      }
+    } catch (error) {
+      console.warn("Backend down, using offline mock data:", error);
+    }
+  };
+
+  useEffect(() => {
+    fetchAllData();
+  }, []);
+
+  const triggerIngestion = async () => {
+    setIsSyncing(true);
+    try {
+      await fetch("http://localhost:8000/api/ingest", { method: "POST" });
+      setTimeout(async () => {
+        await fetchAllData();
+        setIsSyncing(false);
+      }, 1500);
+    } catch (error) {
+      console.error("Error triggering ingestion:", error);
+      setIsSyncing(false);
+    }
+  };
 
   const isAgent = activeTab === "agent";
 
@@ -40,22 +95,42 @@ export default function ForexFundamentalEngine() {
         table { border-spacing: 0; }
       `}</style>
 
-      <GlobalHeader />
+      <GlobalHeader cbBiases={cbBiases} triggerIngestion={triggerIngestion} isSyncing={isSyncing} />
 
       <div className="flex flex-1 min-h-0">
-        <Sidebar active={activeTab} setActive={setActiveTab} />
+        <Sidebar active={activeTab} setActive={setActiveTab} calendar={calendar} news={news} />
 
         <div className="flex flex-col flex-1 min-h-0">
-          <MobileTabBar active={activeTab} setActive={setActiveTab} />
+          <MobileTabBar active={activeTab} setActive={setActiveTab} calendar={calendar} news={news} />
 
           <div className={isAgent ? "flex-1 min-h-0 flex flex-col" : "flex-1 min-h-0 overflow-y-auto custom-scroll"}>
-            {activeTab === "overview" && <Overview setActiveTab={setActiveTab} setFilter={setFilter} />}
-            {activeTab === "watchlist" && (
-              <Watchlist selected={filter} setSelected={setFilter} setActiveTab={setActiveTab} />
+            {activeTab === "overview" && (
+              <Overview 
+                setActiveTab={setActiveTab} 
+                setFilter={setFilter} 
+                watchlist={watchlist} 
+                calendar={calendar} 
+                news={news}
+                cbBiases={cbBiases}
+              />
             )}
-            {activeTab === "calendar" && <EconomicCalendar />}
-            {activeTab === "stream" && <LiveSentimentStream filter={filter} setFilter={setFilter} />}
-            {activeTab === "agent" && <CentralBankChat />}
+            {activeTab === "watchlist" && (
+              <Watchlist 
+                selected={filter} 
+                setSelected={setFilter} 
+                setActiveTab={setActiveTab} 
+                watchlist={watchlist}
+              />
+            )}
+            {activeTab === "calendar" && (
+              <EconomicCalendar calendar={calendar} />
+            )}
+            {activeTab === "stream" && (
+              <LiveSentimentStream filter={filter} setFilter={setFilter} news={news} />
+            )}
+            {activeTab === "agent" && (
+              <CentralBankChat />
+            )}
           </div>
         </div>
       </div>

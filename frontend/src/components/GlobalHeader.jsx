@@ -1,9 +1,9 @@
 import React from "react";
 import { Activity, Circle } from "lucide-react";
-import { C, mono, sans, CENTRAL_BANKS } from "../constants/forexData";
+import { C, mono, sans } from "../constants/forexData";
 import { ToneColor } from "./Common";
 
-export default function GlobalHeader() {
+export default function GlobalHeader({ cbBiases = [], triggerIngestion, isSyncing }) {
   return (
     <header
       className="flex items-center justify-between gap-4 px-4 sm:px-5 py-3 flex-shrink-0"
@@ -19,11 +19,26 @@ export default function GlobalHeader() {
           <span className="hidden sm:inline" style={{ ...mono, color: C.green, fontSize: 10.5, letterSpacing: "0.08em" }}>
             LIVE CONNECTED
           </span>
+          <button 
+            onClick={triggerIngestion}
+            disabled={isSyncing}
+            className="ml-2 px-1.5 py-0.5 text-center"
+            style={{ 
+              ...mono, 
+              fontSize: 9, 
+              color: isSyncing ? C.mutedDim : C.white, 
+              border: `1px solid ${isSyncing ? C.border : C.muted}`, 
+              cursor: isSyncing ? "not-allowed" : "pointer",
+              background: "transparent"
+            }}
+          >
+            {isSyncing ? "SYNCING..." : "SYNC RSS"}
+          </button>
         </div>
       </div>
 
       <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar-x">
-        {CENTRAL_BANKS.map((cb, i) => (
+        {cbBiases.map((cb, i) => (
           <React.Fragment key={cb.name}>
             <div className="flex items-center gap-1.5 flex-shrink-0">
               <span style={{ ...mono, color: C.muted, fontSize: 11 }}>{cb.name}:</span>
@@ -31,7 +46,7 @@ export default function GlobalHeader() {
                 {cb.bias}
               </span>
             </div>
-            {i < CENTRAL_BANKS.length - 1 && (
+            {i < cbBiases.length - 1 && (
               <Circle size={4} fill={C.mutedDim} stroke="none" style={{ opacity: 0.6, flexShrink: 0 }} className="hidden sm:block" />
             )}
           </React.Fragment>
