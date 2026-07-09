@@ -1,6 +1,6 @@
 import React from "react";
 import { ArrowUpRight, ArrowDownRight, ArrowRight, AlertTriangle } from "lucide-react";
-import { C, mono, sans, WATCHLIST, CALENDAR, NEWS, CENTRAL_BANKS } from "../constants/forexData";
+import { C, mono, sans } from "../constants/forexData";
 import { ToneColor, PageHeader, SentimentMeter, CurrencyBadge } from "./Common";
 
 export function OverviewCard({ item, onOpen }) {
@@ -24,9 +24,17 @@ export function OverviewCard({ item, onOpen }) {
   );
 }
 
-export default function Overview({ setActiveTab, setFilter }) {
-  const nextHighImpact = CALENDAR.find((c) => c.impact === "high");
-  const latestNews = NEWS.slice(0, 4);
+export default function Overview({ 
+  setActiveTab, 
+  setFilter, 
+  watchlist = [], 
+  calendar = [], 
+  news = [], 
+  cbBiases = [],
+  bondYields = []
+}) {
+  const nextHighImpact = calendar.find((c) => c.impact === "high" || c.impact === "High");
+  const latestNews = news.slice(0, 4);
 
   return (
     <div className="flex flex-col">
@@ -42,7 +50,7 @@ export default function Overview({ setActiveTab, setFilter }) {
             PAIRS — TAP TO OPEN IN WATCHLIST
           </span>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mt-2">
-            {WATCHLIST.map((item) => (
+            {watchlist.map((item) => (
               <OverviewCard
                 key={item.pair}
                 item={item}
@@ -98,46 +106,71 @@ export default function Overview({ setActiveTab, setFilter }) {
             </button>
           </div>
           <div className="mt-2" style={{ border: `1px solid ${C.border}` }}>
-            {latestNews.map((n, i) => {
-              const sentColor = n.sentiment > 0.15 ? C.green : n.sentiment < -0.15 ? C.red : C.gold;
-              return (
-                <div
-                  key={n.id}
-                  className="flex items-center justify-between gap-3 px-4 py-2.5"
-                  style={{ borderBottom: i < latestNews.length - 1 ? `1px solid ${C.border}` : "none" }}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span style={{ ...mono, color: C.mutedDim, fontSize: 10.5, flexShrink: 0 }}>{n.time}</span>
-                    <span style={{ ...sans, color: C.white, fontSize: 12, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                      {n.headline}
-                    </span>
+            {latestNews.length === 0 ? (
+              <div className="p-4 text-center" style={{ ...mono, color: C.mutedDim, fontSize: 11.5 }}>
+                NO LATEST ARTICLES RECORDED
+              </div>
+            ) : (
+              latestNews.map((n, i) => {
+                const sentColor = n.sentiment > 0.15 ? C.green : n.sentiment < -0.15 ? C.red : C.gold;
+                return (
+                  <div
+                    key={n.id}
+                    className="flex items-center justify-between gap-3 px-4 py-2.5"
+                    style={{ borderBottom: i < latestNews.length - 1 ? `1px solid ${C.border}` : "none" }}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span style={{ ...mono, color: C.mutedDim, fontSize: 10.5, flexShrink: 0 }}>{n.time}</span>
+                      <span style={{ ...sans, color: C.white, fontSize: 12, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                        {n.headline}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <CurrencyBadge code={n.target} />
+                      <span style={{ ...mono, fontSize: 11, color: sentColor }}>
+                        {n.sentiment > 0 ? "+" : ""}
+                        {n.sentiment.toFixed(2)}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    <CurrencyBadge code={n.target} />
-                    <span style={{ ...mono, fontSize: 11, color: sentColor }}>
-                      {n.sentiment > 0 ? "+" : ""}
-                      {n.sentiment.toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </div>
 
         <div>
           <span style={{ ...mono, color: C.mutedDim, fontSize: 10.5, letterSpacing: "0.06em" }}>
-            CENTRAL BANK BIAS
+            CENTRAL BANK BIAS & POLICY RATES
           </span>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mt-2">
-            {CENTRAL_BANKS.map((cb) => (
+            {cbBiases.map((cb) => (
               <div key={cb.name} className="p-3 flex flex-col gap-1" style={{ border: `1px solid ${C.border}` }}>
-                <span style={{ ...mono, color: C.mutedDim, fontSize: 10 }}>{cb.name}</span>
+                <div className="flex justify-between items-center">
+                  <span style={{ ...mono, color: C.mutedDim, fontSize: 10 }}>{cb.name}</span>
+                  <span style={{ ...mono, color: C.mutedDim, fontSize: 9.5, fontWeight: 500 }}>{cb.rate}</span>
+                </div>
                 <span style={{ ...mono, color: ToneColor(cb.tone), fontSize: 12, fontWeight: 700 }}>{cb.bias}</span>
               </div>
             ))}
           </div>
         </div>
+
+        {bondYields && bondYields.length > 0 && (
+          <div>
+            <span style={{ ...mono, color: C.mutedDim, fontSize: 10.5, letterSpacing: "0.06em" }}>
+              10-YEAR GOVERNMENT BOND YIELDS
+            </span>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mt-2">
+              {bondYields.map((by) => (
+                <div key={by.country} className="p-3 flex flex-col gap-1" style={{ border: `1px solid ${C.border}` }}>
+                  <span style={{ ...mono, color: C.mutedDim, fontSize: 10 }}>{by.name} ({by.symbol})</span>
+                  <span style={{ ...mono, color: C.white, fontSize: 13, fontWeight: 700 }}>{by.yield_value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

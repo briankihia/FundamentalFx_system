@@ -1,13 +1,13 @@
 import React from "react";
-import { C, mono, sans, NAV_ITEMS, CALENDAR, NEWS } from "../constants/forexData";
+import { C, mono, sans, NAV_ITEMS } from "../constants/forexData";
 
-function badgeFor(id) {
-  if (id === "calendar") return CALENDAR.filter((c) => c.impact === "high").length;
-  if (id === "stream") return NEWS.length;
+function badgeFor(id, calendar, news) {
+  if (id === "calendar") return calendar.filter((c) => c.impact === "high" || c.impact === "High").length;
+  if (id === "stream") return news.length;
   return null;
 }
 
-export default function Sidebar({ active, setActive }) {
+export default function Sidebar({ active, setActive, calendar = [], news = [] }) {
   return (
     <aside
       className="hidden lg:flex flex-col flex-shrink-0"
@@ -17,7 +17,7 @@ export default function Sidebar({ active, setActive }) {
         {NAV_ITEMS.map((item) => {
           const isActive = active === item.id;
           const Icon = item.icon;
-          const badge = badgeFor(item.id);
+          const badge = badgeFor(item.id, calendar, news);
           return (
             <button
               key={item.id}
@@ -67,7 +67,7 @@ export default function Sidebar({ active, setActive }) {
         <span style={{ ...mono, color: C.mutedDim, fontSize: 9.5, lineHeight: 1.6 }}>
           ENGINE v1.4.2
           <br />
-          DUMMY DATA · DEMO MODE
+          SQLITE vectorDB · LIVE
         </span>
       </div>
     </aside>

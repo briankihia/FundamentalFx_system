@@ -1,13 +1,13 @@
 import React from "react";
-import { C, mono, NAV_ITEMS, CALENDAR, NEWS } from "../constants/forexData";
+import { C, mono, NAV_ITEMS } from "../constants/forexData";
 
-function badgeFor(id) {
-  if (id === "calendar") return CALENDAR.filter((c) => c.impact === "high").length;
-  if (id === "stream") return NEWS.length;
+function badgeFor(id, calendar, news) {
+  if (id === "calendar") return calendar.filter((c) => c.impact === "high" || c.impact === "High").length;
+  if (id === "stream") return news.length;
   return null;
 }
 
-export default function MobileTabBar({ active, setActive }) {
+export default function MobileTabBar({ active, setActive, calendar = [], news = [] }) {
   return (
     <nav
       className="flex lg:hidden items-center gap-1 px-2 py-2 overflow-x-auto no-scrollbar-x"
@@ -16,7 +16,7 @@ export default function MobileTabBar({ active, setActive }) {
       {NAV_ITEMS.map((item) => {
         const isActive = active === item.id;
         const Icon = item.icon;
-        const badge = badgeFor(item.id);
+        const badge = badgeFor(item.id, calendar, news);
         return (
           <button
             key={item.id}

@@ -1,6 +1,6 @@
 import React from "react";
 import { ArrowUpRight, ArrowDownRight, ArrowRight, X } from "lucide-react";
-import { C, mono, sans, WATCHLIST } from "../constants/forexData";
+import { C, mono, sans } from "../constants/forexData";
 import { ToneColor, PageHeader, SentimentMeter } from "./Common";
 
 export function WatchlistCard({ item, active, onClick }) {
@@ -51,7 +51,7 @@ export function WatchlistCard({ item, active, onClick }) {
   );
 }
 
-export default function Watchlist({ selected, setSelected, setActiveTab }) {
+export default function Watchlist({ selected, setSelected, setActiveTab, watchlist = [] }) {
   return (
     <div className="flex flex-col">
       <PageHeader
@@ -71,7 +71,7 @@ export default function Watchlist({ selected, setSelected, setActiveTab }) {
         }
       />
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-px p-4 sm:p-6" style={{ background: C.border }}>
-        {WATCHLIST.map((item) => (
+        {watchlist.map((item) => (
           <div key={item.pair} style={{ background: C.bg }}>
             <WatchlistCard
               item={item}

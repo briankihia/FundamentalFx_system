@@ -35,7 +35,17 @@ export function ChatBubble({ msg }) {
             </ul>
           </div>
         ) : (
-          <span style={{ ...sans, color: isUser ? C.white : C.muted, fontSize: 12, lineHeight: 1.5 }}>{msg.text}</span>
+          <span 
+            style={{ 
+              ...sans, 
+              color: isUser ? C.white : C.muted, 
+              fontSize: 12, 
+              lineHeight: 1.5,
+              whiteSpace: "pre-line" // Important to render bullet newlines correctly!
+            }}
+          >
+            {msg.text}
+          </span>
         )}
       </div>
     </div>
@@ -52,23 +62,40 @@ export default function CentralBankChat() {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [messages, thinking]);
 
-  const handleSend = () => {
+  const handleSend = async () => {
     const q = input.trim();
     if (!q) return;
     setMessages((m) => [...m, { role: "user", text: q }]);
     setInput("");
     setThinking(true);
-    setTimeout(() => {
+
+    try {
+      const res = await fetch("http://localhost:8000/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: "user", text: q }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setMessages((m) => [...m, { role: "agent", text: data.text }]);
+      } else {
+        throw new Error("Chat request failed");
+      }
+    } catch (error) {
+      console.warn("Backend chat unavailable, using simulation response:", error);
+      setTimeout(() => {
+        setMessages((m) => [
+          ...m,
+          {
+            role: "agent",
+            text:
+              "Query received. [Offline mode] Cross-referencing the local archives returns a mixed tone. Please start the backend FastAPI server to search your SQLite database context directly!",
+          },
+        ]);
+      }, 800);
+    } finally {
       setThinking(false);
-      setMessages((m) => [
-        ...m,
-        {
-          role: "agent",
-          text:
-            "Query received. Cross-referencing the archive for this window returns a mixed but slightly dovish-leaning tone; ask about a specific bank or currency (e.g. \"BOE\", \"Fed\", \"USD\") for a structured breakdown.",
-        },
-      ]);
-    }, 900);
+    }
   };
 
   return (

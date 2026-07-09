@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { Clock, TrendingUp, TrendingDown, Minus, Search } from "lucide-react";
-import { C, mono, sans, NEWS } from "../constants/forexData";
+import { C, mono, sans } from "../constants/forexData";
 import { PageHeader, ImpactBadge, CurrencyBadge, SentimentMeter, CurrencyFilterChips } from "./Common";
 
 export function NewsItem({ item }) {
@@ -48,8 +48,8 @@ export function NewsItem({ item }) {
   );
 }
 
-export default function LiveSentimentStream({ filter, setFilter }) {
-  const filtered = useMemo(() => (filter === "ALL" ? NEWS : NEWS.filter((n) => n.target === filter)), [filter]);
+export default function LiveSentimentStream({ filter, setFilter, news = [] }) {
+  const filtered = useMemo(() => (filter === "ALL" ? news : news.filter((n) => n.target === filter)), [filter, news]);
 
   return (
     <div className="flex flex-col">
