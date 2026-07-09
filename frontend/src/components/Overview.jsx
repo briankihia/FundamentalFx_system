@@ -30,7 +30,8 @@ export default function Overview({
   watchlist = [], 
   calendar = [], 
   news = [], 
-  cbBiases = [] 
+  cbBiases = [],
+  bondYields = []
 }) {
   const nextHighImpact = calendar.find((c) => c.impact === "high" || c.impact === "High");
   const latestNews = news.slice(0, 4);
@@ -140,17 +141,36 @@ export default function Overview({
 
         <div>
           <span style={{ ...mono, color: C.mutedDim, fontSize: 10.5, letterSpacing: "0.06em" }}>
-            CENTRAL BANK BIAS
+            CENTRAL BANK BIAS & POLICY RATES
           </span>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mt-2">
             {cbBiases.map((cb) => (
               <div key={cb.name} className="p-3 flex flex-col gap-1" style={{ border: `1px solid ${C.border}` }}>
-                <span style={{ ...mono, color: C.mutedDim, fontSize: 10 }}>{cb.name}</span>
+                <div className="flex justify-between items-center">
+                  <span style={{ ...mono, color: C.mutedDim, fontSize: 10 }}>{cb.name}</span>
+                  <span style={{ ...mono, color: C.mutedDim, fontSize: 9.5, fontWeight: 500 }}>{cb.rate}</span>
+                </div>
                 <span style={{ ...mono, color: ToneColor(cb.tone), fontSize: 12, fontWeight: 700 }}>{cb.bias}</span>
               </div>
             ))}
           </div>
         </div>
+
+        {bondYields && bondYields.length > 0 && (
+          <div>
+            <span style={{ ...mono, color: C.mutedDim, fontSize: 10.5, letterSpacing: "0.06em" }}>
+              10-YEAR GOVERNMENT BOND YIELDS
+            </span>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mt-2">
+              {bondYields.map((by) => (
+                <div key={by.country} className="p-3 flex flex-col gap-1" style={{ border: `1px solid ${C.border}` }}>
+                  <span style={{ ...mono, color: C.mutedDim, fontSize: 10 }}>{by.name} ({by.symbol})</span>
+                  <span style={{ ...mono, color: C.white, fontSize: 13, fontWeight: 700 }}>{by.yield_value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from typing import List
 from .database import engine, Base, get_db
-from .schemas import WatchlistPairResponse, CalendarEventResponse, NewsItemResponse, CentralBankResponse, ChatMessageRequest, ChatMessageResponse
+from .schemas import WatchlistPairResponse, CalendarEventResponse, NewsItemResponse, CentralBankResponse, BondYieldResponse, ChatMessageRequest, ChatMessageResponse
 from . import crud
 from .services.ingestion import ingest_all_feeds
 
@@ -12,10 +12,9 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="FundamentalFX System API", version="1.0.0")
 
-# Configure CORS so the React frontend can talk to us
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # In production, restrict this to specific origins
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -45,6 +44,10 @@ def get_news(
 def get_central_banks(db: Session = Depends(get_db)):
     return crud.get_central_banks(db)
 
+@app.get("/api/bond-yields", response_model=List[BondYieldResponse])
+def get_bond_yields(db: Session = Depends(get_db)):
+    return crud.get_bond_yields(db)
+
 @app.post("/api/chat", response_model=ChatMessageResponse)
 def chat(request: ChatMessageRequest, db: Session = Depends(get_db)):
     response_text = crud.get_chat_response(db, request.text)
@@ -52,6 +55,5 @@ def chat(request: ChatMessageRequest, db: Session = Depends(get_db)):
 
 @app.post("/api/ingest")
 def trigger_ingestion(background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
-    # We run ingestion in the background so it doesn't block the API call
     background_tasks.add_task(ingest_all_feeds, db)
     return {"status": "Ingestion triggered in background"}

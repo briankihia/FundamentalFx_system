@@ -8,6 +8,8 @@ import Watchlist from "./Watchlist";
 import EconomicCalendar from "./EconomicCalendar";
 import LiveSentimentStream from "./LiveSentimentStream";
 import CentralBankChat from "./CentralBankChat";
+import Guide from "./Guide";
+
 
 export default function ForexFundamentalEngine() {
   const [activeTab, setActiveTab] = useState("overview");
@@ -18,15 +20,17 @@ export default function ForexFundamentalEngine() {
   const [calendar, setCalendar] = useState(CALENDAR);
   const [news, setNews] = useState(NEWS);
   const [cbBiases, setCbBiases] = useState(CENTRAL_BANKS);
+  const [bondYields, setBondYields] = useState([]);
   const [isSyncing, setIsSyncing] = useState(false);
 
   const fetchAllData = async () => {
     try {
-      const [watchlistRes, calendarRes, newsRes, cbRes] = await Promise.all([
+      const [watchlistRes, calendarRes, newsRes, cbRes, yieldsRes] = await Promise.all([
         fetch("http://localhost:8000/api/watchlist"),
         fetch("http://localhost:8000/api/calendar"),
         fetch("http://localhost:8000/api/news"),
         fetch("http://localhost:8000/api/central-banks"),
+        fetch("http://localhost:8000/api/bond-yields"),
       ]);
 
       if (watchlistRes.ok) {
@@ -44,6 +48,10 @@ export default function ForexFundamentalEngine() {
       if (cbRes.ok) {
         const data = await cbRes.json();
         if (data.length > 0) setCbBiases(data);
+      }
+      if (yieldsRes.ok) {
+        const data = await yieldsRes.json();
+        if (data.length > 0) setBondYields(data);
       }
     } catch (error) {
       console.warn("Backend down, using offline mock data:", error);
@@ -112,6 +120,7 @@ export default function ForexFundamentalEngine() {
                 calendar={calendar} 
                 news={news}
                 cbBiases={cbBiases}
+                bondYields={bondYields}
               />
             )}
             {activeTab === "watchlist" && (
@@ -131,6 +140,10 @@ export default function ForexFundamentalEngine() {
             {activeTab === "agent" && (
               <CentralBankChat />
             )}
+            {activeTab === "guide" && (
+              <Guide />
+            )}
+
           </div>
         </div>
       </div>

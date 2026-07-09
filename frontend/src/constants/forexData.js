@@ -285,7 +285,7 @@ export const CHAT_SEED = [
 
 export const CURRENCIES = ["ALL", "USD", "EUR", "GBP", "JPY", "AUD"];
 
-import { LayoutGrid, TrendingUp, CalendarDays, Radio, Sparkles } from "lucide-react";
+import { LayoutGrid, TrendingUp, CalendarDays, Radio, Sparkles, BookOpen } from "lucide-react";
 
 export const NAV_ITEMS = [
   { id: "overview", index: "00", label: "Overview", icon: LayoutGrid },
@@ -293,4 +293,6 @@ export const NAV_ITEMS = [
   { id: "calendar", index: "02", label: "Calendar", icon: CalendarDays },
   { id: "stream", index: "03", label: "Sentiment Stream", icon: Radio },
   { id: "agent", index: "04", label: "Agent", icon: Sparkles },
+  { id: "guide", index: "05", label: "System Guide", icon: BookOpen },
 ];
+

@@ -52,8 +52,19 @@ class CentralBankBase(BaseModel):
     name: str
     bias: str
     tone: str
+    rate: str
 
 class CentralBankResponse(CentralBankBase):
+    class Config:
+        from_attributes = True
+
+class BondYieldBase(BaseModel):
+    country: str
+    symbol: str
+    name: str
+    yield_value: str
+
+class BondYieldResponse(BondYieldBase):
     class Config:
         from_attributes = True
 

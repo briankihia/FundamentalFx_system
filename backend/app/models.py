@@ -48,3 +48,12 @@ class CentralBank(Base):
     name = Column(String, primary_key=True, index=True)
     bias = Column(String, nullable=False)
     tone = Column(String, nullable=False)
+    rate = Column(String, nullable=False, default="—")
+
+class BondYield(Base):
+    __tablename__ = "bond_yields"
+
+    country = Column(String, primary_key=True, index=True)
+    symbol = Column(String, nullable=False)
+    name = Column(String, nullable=False)
+    yield_value = Column(String, nullable=False)

@@ -4,7 +4,7 @@ import requests
 import json
 from bs4 import BeautifulSoup
 from sqlalchemy.orm import Session
-from ..models import NewsItem, WatchlistPair, CalendarEvent
+from ..models import NewsItem, WatchlistPair, CalendarEvent, BondYield
 from .analyzer import analyze_article, generate_calendar_prediction
 
 PAIRS_FEEDS = {
@@ -13,6 +13,52 @@ PAIRS_FEEDS = {
     "USD/JPY": ("USDJPY", "https://finance.yahoo.com/rss/headline?s=USDJPY=X"),
     "AUD/USD": ("AUDUSD", "https://finance.yahoo.com/rss/headline?s=AUDUSD=X"),
 }
+
+BOND_COUNTRIES = {
+    "US10Y": ("US", "U.S. 10-Year Bond"),
+    "DE10Y": ("DE", "German 10-Year Bund"),
+    "GB10Y": ("GB", "U.K. 10-Year Gilt"),
+    "JP10Y": ("JP", "Japan 10-Year JGB"),
+    "AU10Y": ("AU", "Australia 10-Year Bond"),
+}
+
+def ingest_bond_yields(db: Session):
+    try:
+        print("Ingesting live bond yields from CNBC Quote API...")
+        headers = {'User-Agent': 'Mozilla/5.0'}
+        url = "https://quote.cnbc.com/quote-html-webservice/quote.htm?symbols=US10Y|DE10Y|GB10Y|JP10Y|AU10Y&requestMethod=quick&noform=1&exthrs=0&output=json"
+        res = requests.get(url, headers=headers)
+        if res.status_code != 200:
+            print(f"Failed to fetch bond yields: HTTP {res.status_code}")
+            return
+            
+        data = res.json()
+        quotes = data.get("QuickQuoteResult", {}).get("QuickQuote", [])
+        
+        for q in quotes:
+            symbol = q.get("symbol")
+            last_price = q.get("last")
+            if not symbol or not last_price:
+                continue
+                
+            country_code, name = BOND_COUNTRIES.get(symbol, (symbol[:2], symbol))
+            
+            # Find and update or create
+            db_yield = db.query(BondYield).filter(BondYield.country == country_code).first()
+            if db_yield:
+                db_yield.yield_value = f"{float(last_price):.3f}%"
+            else:
+                new_yield = BondYield(
+                    country=country_code,
+                    symbol=symbol,
+                    name=name,
+                    yield_value=f"{float(last_price):.3f}%"
+                )
+                db.add(new_yield)
+        db.commit()
+        print("Bond yields updated successfully!")
+    except Exception as e:
+        print(f"Error ingesting bond yields: {e}")
 
 def ingest_calendar(db: Session):
     try:
@@ -43,13 +89,11 @@ def ingest_calendar(db: Session):
         # Sort dates to process in chronological order
         dates = sorted(events_by_date.keys())
         
-        # We will process today and tomorrow's events (the first two dates available)
         for d in dates[:2]:
             events = events_by_date[d]
             for e in events:
                 currency = e.get('currency', '')
                 if currency in major_currencies:
-                    # Parse time (ISO format)
                     time_iso = e.get('time', '')
                     time_part = time_iso.split('T')[1][:5] if 'T' in time_iso else '—'
                     
@@ -63,7 +107,6 @@ def ingest_calendar(db: Session):
                     if not event_name:
                         continue
                         
-                    # Generate prediction/assessment
                     prediction = generate_calendar_prediction(event_name, forecast, previous, currency)
                     
                     new_events.append(CalendarEvent(
@@ -79,9 +122,7 @@ def ingest_calendar(db: Session):
                     
         if new_events:
             print(f"Found {len(new_events)} major economic events. Updating database...")
-            # Clear old calendar events
             db.query(CalendarEvent).delete()
-            # Add new events
             db.add_all(new_events)
             db.commit()
             print("Economic Calendar updated successfully!")
@@ -91,8 +132,9 @@ def ingest_calendar(db: Session):
 def ingest_all_feeds(db: Session) -> int:
     new_articles_count = 0
 
-    # 1. Ingest Economic Calendar first
+    # 1. Ingest economic calendar and bond yields
     ingest_calendar(db)
+    ingest_bond_yields(db)
 
     # 2. Ingest RSS feeds
     for pair_name, (ticker, feed_url) in PAIRS_FEEDS.items():
@@ -105,30 +147,24 @@ def ingest_all_feeds(db: Session) -> int:
             if not db_pair:
                 continue
 
-            # We process at most 5 entries per feed per ingestion to avoid rate-limiting/over-processing
             entries = feed.entries[:5]
-            
             pair_sentiments = []
             
             for entry in entries:
                 headline = getattr(entry, "title", "")
                 summary = getattr(entry, "description", "") or getattr(entry, "summary", "")
                 
-                # Check for duplicate
                 existing = db.query(NewsItem).filter(NewsItem.headline == headline).first()
                 if existing:
                     pair_sentiments.append(existing.sentiment)
                     continue
 
-                # Parse publication time
                 now = datetime.datetime.now()
                 time_str = now.strftime("%H:%M:%S")
                 tz_str = "UTC"
 
-                # Analyze article
                 analysis = analyze_article(headline, summary, default_target=db_pair.base)
                 
-                # Save NewsItem
                 new_item = NewsItem(
                     time=time_str,
                     tz=tz_str,
@@ -146,7 +182,6 @@ def ingest_all_feeds(db: Session) -> int:
                 pair_sentiments.append(analysis["sentiment"])
                 new_articles_count += 1
             
-            # Recalculate average sentiment for the pair
             relevant_news = db.query(NewsItem).filter(
                 (NewsItem.target == db_pair.base) | (NewsItem.target == db_pair.quote)
             ).order_by(NewsItem.id.desc()).limit(15).all()
@@ -155,7 +190,6 @@ def ingest_all_feeds(db: Session) -> int:
                 avg_sentiment = sum(n.sentiment for n in relevant_news) / len(relevant_news)
                 db_pair.sentiment = round(avg_sentiment, 2)
                 
-                # Determine new bias text and tone based on sentiment
                 if db_pair.sentiment > 0.15:
                     db_pair.bias = "BULLISH ACCELERATION"
                     db_pair.tone = "green"
@@ -168,7 +202,6 @@ def ingest_all_feeds(db: Session) -> int:
                     db_pair.bias = "NEUTRAL DRIFT"
                     db_pair.tone = "gray"
 
-                # Update price slightly just to simulate dynamic data
                 price_f = float(db_pair.price.replace(",", ""))
                 import random
                 change_pct = (random.random() - 0.5) * 0.001
@@ -177,7 +210,6 @@ def ingest_all_feeds(db: Session) -> int:
                 db_pair.price = f"{new_price:,.{decimals}f}"
                 db_pair.change = f"{'+' if change_pct >= 0 else ''}{change_pct*100:+.2f}%"
 
-                # Update driver text based on latest news
                 if relevant_news:
                     db_pair.driver = relevant_news[0].summary
 

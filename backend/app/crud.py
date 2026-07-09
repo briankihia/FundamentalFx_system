@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
-from .models import WatchlistPair, CalendarEvent, NewsItem, CentralBank
+from .models import WatchlistPair, CalendarEvent, NewsItem, CentralBank, BondYield
 from .config import GEMINI_API_KEY
 import google.generativeai as genai
 
@@ -18,6 +18,9 @@ def get_news_items(db: Session, limit: int = 20, target: str = "ALL"):
 
 def get_central_banks(db: Session):
     return db.query(CentralBank).all()
+
+def get_bond_yields(db: Session):
+    return db.query(BondYield).all()
 
 def get_chat_response(db: Session, user_query: str) -> str:
     # 1. Keyword-based extraction for SQLite RAG

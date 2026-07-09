@@ -43,7 +43,7 @@ export default function GlobalHeader({ cbBiases = [], triggerIngestion, isSyncin
             <div className="flex items-center gap-1.5 flex-shrink-0">
               <span style={{ ...mono, color: C.muted, fontSize: 11 }}>{cb.name}:</span>
               <span style={{ ...mono, color: ToneColor(cb.tone), fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>
-                {cb.bias}
+                {cb.bias} <span style={{ color: C.mutedDim, fontWeight: 500 }}>({cb.rate})</span>
               </span>
             </div>
             {i < cbBiases.length - 1 && (

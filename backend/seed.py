@@ -1,5 +1,5 @@
 from app.database import SessionLocal, engine, Base
-from app.models import WatchlistPair, CalendarEvent, NewsItem, CentralBank
+from app.models import WatchlistPair, CalendarEvent, NewsItem, CentralBank, BondYield
 
 def seed_db():
     print("Re-creating database tables...")
@@ -172,13 +172,23 @@ def seed_db():
 
         print("Seeding central_banks...")
         banks = [
-            CentralBank(name="FED", bias="HAWKISH", tone="gold"),
-            CentralBank(name="ECB", bias="NEUTRAL", tone="gray"),
-            CentralBank(name="BOJ", bias="DOVISH", tone="red"),
-            CentralBank(name="BOE", bias="HAWKISH-LEAN", tone="gold"),
-            CentralBank(name="RBA", bias="NEUTRAL", tone="gray")
+            CentralBank(name="FED", bias="HAWKISH", tone="gold", rate="5.50%"),
+            CentralBank(name="ECB", bias="NEUTRAL", tone="gray", rate="4.25%"),
+            CentralBank(name="BOJ", bias="DOVISH", tone="red", rate="0.25%"),
+            CentralBank(name="BOE", bias="HAWKISH-LEAN", tone="gold", rate="5.00%"),
+            CentralBank(name="RBA", bias="NEUTRAL", tone="gray", rate="4.35%")
         ]
         db.add_all(banks)
+
+        print("Seeding bond_yields...")
+        yields = [
+            BondYield(country="US", symbol="US10Y", name="U.S. 10-Year Bond", yield_value="4.579%"),
+            BondYield(country="DE", symbol="DE10Y", name="German 10-Year Bund", yield_value="3.082%"),
+            BondYield(country="GB", symbol="GB10Y", name="U.K. 10-Year Gilt", yield_value="4.951%"),
+            BondYield(country="JP", symbol="JP10Y", name="Japan 10-Year JGB", yield_value="2.885%"),
+            BondYield(country="AU", symbol="AU10Y", name="Australia 10-Year Bond", yield_value="4.897%")
+        ]
+        db.add_all(yields)
 
         db.commit()
         print("Database seeded successfully!")
